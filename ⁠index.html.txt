@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Le Général - Pirots Premium Slot</title>
+    <style>
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+        body {
+            margin: 0; padding: 0; background: #0c0617;
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            display: flex; justify-content: center; align-items: center; min-height: 100vh;
+        }
+        .game-container {
+            width: 95vw; max-width: 410px; background: linear-gradient(135deg, #321b4a, #0f051c);
+            border: 4px solid #d4af37; border-radius: 16px; padding: 12px;
+            box-shadow: 0 0 30px rgba(212, 175, 55, 0.4); display: flex; flex-direction: column; align-items: center;
+        }
+        .header-board {
+            width: 100%; background: linear-gradient(180deg, #501010, #1a0303);
+            border: 2px solid #b8860b; border-radius: 8px; text-align: center; padding: 6px; margin-bottom: 10px;
+        }
+        .header-board h1 {
+            margin: 0; font-size: 24px; color: #ffd700; text-transform: uppercase; letter-spacing: 2px;
+            text-shadow: 2px 2px 2px #000, 0 0 8px #ff4500;
+        }
+        
+        /* Pannello Modifica Bilancio e Puntata */
+        .setup-panel {
+            width: 100%; display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; background: rgba(255,255,255,0.05);
+            padding: 8px; border-radius: 8px; border: 1px dashed #ffd700;
+        }
+        .setup-row { display: flex; gap: 8px; width: 100%; }
+        .setup-box { flex: 1; display: flex; flex-direction: column; }
+        .setup-box label { font-size: 10px; color: #ffd700; text-transform: uppercase; margin-bottom: 3px; font-weight: bold; }
+        .setup-box input, .setup-box select {
+            background: #1a0d2e; border: 1px solid #d4af37; color: #fff; padding: 5px; border-radius: 4px;
+            font-size: 13px; font-weight: bold; outline: none; text-align: center;
+        }
+
+        .stats-bar {
+            width: 100%; display: flex; justify-content: space-between; margin-bottom: 10px;
+            background: rgba(0,0,0,0.6); padding: 8px 10px; border-radius: 6px; border: 1px solid #4a3b63;
+        }
+        .stat-box { text-align: center; flex: 1; }
+        .stat-label { font-size: 9px; color: #b39ddb; text-transform: uppercase; }
+        .stat-value { font-size: 15px; color: #fff; font-weight: bold; }
+        #win-value { color: #69f0ae; text-shadow: 0 0 6px rgba(105,240,174,0.6); }
+        
+        .grid-wrapper {
+            position: relative; width: 100%; aspect-ratio: 1;
+            background: rgba(8, 4, 18, 0.96); border: 2px solid #5e4b8a; border-radius: 10px; overflow: hidden;
+        }
+        .slot-grid { display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(5, 1fr); width: 100%; height: 100%; }
+        .slot-cell { border: 1px solid rgba(94, 75, 138, 0.25); display: flex; justify-content: center; align-items: center; position: relative; }
+        .symbol { font-size: 28px; transition: transform 0.2s ease, opacity 0.2s; }
+        .symbol.pop { transform: scale(1.5); opacity: 0; }
+        
+        /* Personaggio che corre sulla griglia */
+        #general-character {
+            position: absolute; width: 20%; height: 20%; z-index: 10; pointer-events: none;
+            transition: all 0.35s cubic-bezier(0.25, 1, 0.5, 1); display: none;
+        }
+
+        /* Fumetto dei dialoghi di Le Général */
+        .speech-bubble {
+            position: absolute; background: #fff; border: 2px solid #000; border-radius: 8px;
+            padding: 6px 10px; color: #000; font-weight: bold; font-size: 11px; width: 150px;
+            box-shadow: 4px 4px 0px #000; text-align: center; z-index: 99; display: none;
+            animation: bounceSpeech 0.3s ease-out;
+        }
+        .speech-bubble::after {
+            content: ''; position: absolute; bottom: -8px; left: 20px;
+            border-width: 8px 8px 0; border-style: solid; border-color: #fff transparent; display: block; width: 0;
+        }
+        .speech-bubble::before {
+            content: ''; position: absolute; bottom: -11px; left: 19px;
+            border-width: 9px 9px 0; border-style: solid; border-color: #000 transparent; display: block; width: 0;
+        }
+
+        @keyframes bounceSpeech { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+
+        .controls { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-top: 12px; gap: 10px; }
+        .btn { cursor: pointer; display: flex; justify-content: center; align-items: center; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+        .spin-btn {
+            width: 70px; height: 70px; background: linear-gradient(180deg, #ff4500, #b22222);
+            border: 2px solid #ffd700; border-radius: 50%;
+        }
+        .spin-btn svg { width: 36px; height: 36px; fill: #fff; }
+        .bonus-trigger-btn {
+            background: linear-gradient(180deg, #4caf50, #2e7d32); border: 2px solid #a5d6a7;
+            border-radius: 10px; flex-grow: 1; height: 52px; font-size: 13px; font-weight: bold;
+            color: white; text-transform: uppercase; letter-spacing: 1px;
+        }
+        
+        /* Overlay per il Bonus a tutto schermo */
+        .bonus-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.94);
+            z-index: 100; display: flex; justify-content: center; align-items: center; opacity: 0; pointer-events: none; transition: opacity 0.4s ease;
+        }
+        .bonus-overlay.active { opacity: 1; pointer-events: auto; }
+        .bonus-content {
+            text-align: center; width: 92%; max-width: 380px; background: linear-gradient(135deg, #2d0606, #4e1414);
+            border: 4px solid #ffd700; border-radius: 16px; padding: 20px 15px; box-shadow: 0 0 50px #ff4500;
+            transform: scale(0.8); transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.2);
+            position: relative;
+        }
+        .bonus-overlay.active .bonus-content { transform: scale(1); }
+        .animated-general-showcase { width: 230px; height: 230px; margin: 15px auto; position: relative; }
+        
+        .bonus-speech {
+            background: #fff; border: 3px solid #000; color: #000; font-weight: 900;
+            padding: 10px; border-radius: 12px; font-size: 13px; margin: 5px auto 15px auto;
+            max-width: 280px; box-shadow: 4px 4px 0 #000; text-transform: uppercase;
+        }
+
+        .hand-touching-beard { animation: touchBeard 2s infinite ease-in-out; transform-origin: 170px 150px; }
+        .mustache-wiggle { animation: mustacheMove 2s infinite ease-in-out; transform-origin: 130px 145px; }
+        .eyes-blink { animation: blink 3.5s infinite; transform-origin: center; }
+
+        @keyframes touchBeard {
+            0%, 100% { transform: translate(0,0) rotate(0deg); }
+            30%, 70% { transform: translate(-25px, -15px) rotate(-14deg); }
+            50% { transform: translate(-20px, -10px) rotate(-8deg); }
+        }
+        @keyframes mustacheMove {
+            0%, 100% { transform: scale(1); }
+            30%, 70% { transform: scale(1.08) skewX(-5deg); }
+            50% { transform: scale(1.04) skewX(5deg); }
+        }
+        @keyframes blink { 0%, 90%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+
+        .bonus-title { font-size: 28px; color: #ffd700; margin: 0; text-transform: uppercase; text-shadow: 0 0 8px #ff4500; }
+        .close-bonus-btn {
+            margin-top: 10px; padding: 12px 28px; background: linear-gradient(180deg, #ffd700, #b8860b);
+            border: 2px solid #fff; color: #000; font-weight: bold; font-size: 15px; border-radius: 20px; text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <div class="header-board">
+            <h1>LE GÉNÉRAL</h1>
+        </div>
+
+        <div class="setup-panel">
+            <div class="setup-row">
+                <div class="setup-box">
+                    <label>Imposta Soldi</label>
+                    <input type="number" id="input-balance" value="1000" onchange="updateCustomBalance()">
+                </div>
+                <div class="setup-box">
+                    <label>Scegli Puntata</label>
+                    <select id="select-bet" onchange="updateCustomBet()">
+                        <option value="1">€1.00</option>
+                        <option value="2">€2.00</option>
+                        <option value="5">€5.00</option>
+                        <option value="10">€10.00</option>
+                        <option value="50">€50.00</option>
+                        <option value="100">€100.00</option>
+                    </select>
+                </div>
+            </div>
+            <div class="setup-row">
+                <div class="setup-box">
+                    <label>Frequenza Vincita (%)</label>
+                    <select id="select-rtp" onchange="updateRTP()">
+                        <option value="0.30">30% (Hardcore Fast Life)</option>
+                        <option value="0.50">50% (Equilibrato)</option>
+                        <option value="0.75" selected>75% (Generoso / Sverdissimo)</option>
+                        <option value="0.95">95% (Regalo dello Stato)</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="stats-bar">
+            <div class="stat-box"><div class="stat-label">Bilancio</div><div class="stat-value" id="balance-value">€1,000.00</div></div>
+            <div class="stat-box"><div class="stat-label">Vincita</div><div class="stat-value" id="win-value">€0.00</div></div>
+            <div class="stat-box"><div class="stat-label">Puntata</div><div class="stat-value" id="bet-value">€1.00</div></div>
+        </div>
+
+        <div class="grid-wrapper">
+            <div class="speech-bubble" id="grid-speech"></div>
+            <div class="slot-grid" id="slot-grid"></div>
+            
+            <div id="general-character">
+                <svg viewBox="0 0 200 200" width="100%" height="100%">
+                    <circle cx="100" cy="130" r="45" fill="#5c534c" />
+                    <circle cx="100" cy="110" r="35" fill="#fcd0a1" />
+                    <rect x="70" y="65" width="60" height="30" fill="#2e7d32" rx="5" />
+                    <rect x="60" y="90" width="80" height="10" fill="#2e7d32" rx="3" />
+                    <rect x="85" y="70" width="30" height="20" fill="#ffd700" rx="2" />
+                    <path d="M 75,125 Q 100,140 125,125" fill="none" stroke="#111" stroke-width="5" />
+                    <path d="M 120,130 L 160,150" stroke="#78909c" stroke-width="8" />
+                </svg>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn bonus-trigger-btn" onclick="triggerBonusGame(true)">Attiva Bonus Le Général</button>
+            <button class="btn spin-btn" id="spin-btn" onclick="startSpin()">
+                <svg viewBox="0 0 24 24"><path d="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.64C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <div class="bonus-overlay" id="bonus-overlay">
+        <div class="bonus-content">
+            <h2 class="bonus-title">BONUS ATTIVO</h2>
+            <div class="bonus-speech" id="bonus-quote">AO SO TROPPO SVERDO!</div>
+
+            <div class="animated-general-showcase">
+                <svg viewBox="0 0 260 260" width="100%" height="100%">
+                    <circle cx="130" cy="130" r="120" fill="none" stroke="#ffd700" stroke-width="2" stroke-dasharray="6,6" />
+                    <path d="M 160,180 C 230,190 270,120 240,80 C 210,50 170,90 175,130" fill="#423934" stroke="#26201d" stroke-width="3" />
+                    <circle cx="130" cy="190" r="55" fill="#615650" stroke="#26201d" stroke-width="3" />
+                    <path d="M 75,145 C 75,195 185,195 185,145 Z" fill="#d87d33" stroke="#874614" stroke-width="2" />
+                    <path d="M 80,170 C 50,180 50,210 75,220" fill="none" stroke="#615650" stroke-width="10" />
+                    <circle cx="75" cy="220" r="13" fill="#fff" stroke="#000" stroke-width="2" />
+                    <path d="M 160,175 L 125,245" stroke="#78909c" stroke-width="12" stroke-linecap="round" />
+                    <path d="M 125,245 Q 112,258 115,268" fill="none" stroke="#546e7a" stroke-width="10" />
+                    <path d="M 85,100 C 85,60 175,60 175,100 C 175,145 85,145 85,100 Z" fill="#f0bf96" stroke="#26201d" stroke-width="3" />
+                    <ellipse cx="112" cy="95" rx="8" ry="6" fill="#fff" stroke="#000" />
+                    <circle class="eyes-blink" cx="114" cy="95" r="4" fill="#3e2723" />
+                    <ellipse cx="148" cy="95" rx="8" ry="6" fill="#fff" stroke="#000" />
+                    <circle class="eyes-blink" cx="146" cy="95" r="4" fill="#3e2723" />
+                    <path d="M 102,86 Q 112,80 122,85" stroke="#1a1a1a" stroke-width="2.5" fill="none" />
+                    <path d="M 158,86 Q 148,80 138,85" stroke="#1a1a1a" stroke-width="2.5" fill="none" />
+                    <g class="mustache-wiggle">
+                        <path d="M 130,114 Q 110,96 90,120 Q 105,126 125,117 Q 135,117 145,126 Q 160,96 130,114 Z" fill="#111" />
+                    </g>
+                    <path d="M 70,71 C 70,66 190,66 190,71 Z" fill="#2e7d32" stroke="#1b5e20" stroke-width="3" />
+                    <path d="M 85,71 L 95,22 L 165,22 L 175,71 Z" fill="#388e3c" stroke="#1b5e20" stroke-width="3" />
+                    <rect x="115" y="40" width="30" height="20" fill="#ffd700" rx="2" />
+                    <g class="hand-touching-beard">
+                        <path d="M 175,175 Q 200,155 185,135" fill="none" stroke="#615650" stroke-width="10" />
+                        <circle cx="185" cy="132" r="13" fill="#fff" stroke="#000" stroke-width="2" />
+                        <circle cx="176" cy="128" r="6" fill="#fff" stroke="#000" stroke-width="1.5" />
+                    </g>
+                </svg>
+            </div>
+
+            <button class="close-bonus-btn" onclick="closeBonusGame()">Inizia Giri Bonus!</button>
+        </div>
+    </div>
+
+    <script>
+        const symbolsPool = ['💎', '🍒', '🍋', '🔔', '🍀', '7️⃣', '💰', '👑'];
+        let balance = 1000.00;
+        let currentBet = 1.00;
+        let winProbability = 0.75; // Modificabile dal pannello
+        const gridSize = 5;
+        
+        // Nuovi set di citazioni suddivise per evento tecnico ed estetico
+        const miniWinQuotes = [
+            "brao sverdo!",
+            "aoaoaooaoa chiamete a plescia!",
+            "pijate sti spicci pe le sigarette va!"
+        ];
+
+        const normalQuotes = [
+            "aoooo co sa putanta te pijavi na polo noa!",
+            "ao so troppo sverdo!",
+            "ao gpl al posto de lo metano!",
+            "ao bonfo spaccia!",
+            "Vivi veloce, sputa a terra e ridi!",
+            "Fumo denso, bicchiere pieno, mente vuota.",
+            "Contemplo er vomito mio sul marciapiede, che poesia...",
+            "Fast life bro, stasera se sfasciamo e domani se vedrà!",
+            "Alcol e filtri sporchi, la vera felicità!"
+        ];
+
+        const gridElement = document.getElementById('slot-grid');
+        const balanceDisplay = document.getElementById('balance-value');
+        const winDisplay = document.getElementById('win-value');
+        const betDisplay = document.getElementById('bet-value');
+        const spinBtn = document.getElementById('spin-btn');
+        const characterElement = document.getElementById('general-character');
+        const gridSpeech = document.getElementById('grid-speech');
+
+        function updateCustomBalance() {
+            const val = parseFloat(document.getElementById('input-balance').value);
+            if (!isNaN(val) && val >= 0) {
+                balance = val;
+                balanceDisplay.innerText = `€${balance.toFixed(2)}`;
+            }
+        }
+
+        function updateCustomBet() {
+            currentBet = parseFloat(document.getElementById('select-bet').value);
+            betDisplay.innerText = `€${currentBet.toFixed(2)}`;
+        }
+
+        function updateRTP() {
+            winProbability = parseFloat(document.getElementById('select-rtp').value);
+        }
+
+        function createBoard() {
+            gridElement.innerHTML = '';
+            for (let i = 0; i < gridSize * gridSize; i++) {
+                const sym = symbolsPool[Math.floor(Math.random() * symbolsPool.length)];
+                const cell = document.createElement('div');
+                cell.className = 'slot-cell';
+                cell.innerHTML = `<span class="symbol">${sym}</span>`;
+                gridElement.appendChild(cell);
+            }
+        }
+
+        function startSpin() {
+            if (balance < currentBet) {
+                // Controllo finale perdita totale istantanea
+                alert("ao pensa quanto si sverdo co ssi sordi me sverginavo a sorda hahahahah");
+                return;
+            }
+            
+            balance -= currentBet;
+            balanceDisplay.innerText = `€${balance.toFixed(2)}`;
+            document.getElementById('input-balance').value = Math.floor(balance);
+            winDisplay.innerText = '€0.00';
+            spinBtn.disabled = true;
+            gridSpeech.style.display = 'none';
+
+            let count = 0;
+            const timer = setInterval(() => {
+                createBoard();
+                if (++count > 6) {
+                    clearInterval(timer);
+                    setTimeout(checkWins, 200);
+                }
+            }, 80);
+        }
+
+        function checkWins() {
+            const hitTrigger = Math.random();
+            
+            // Logica guidata dalla variabile winProbability
+            if (hitTrigger < winProbability) {
+                // Caso VINCITA
+                const subRoll = Math.random();
+                if (subRoll > 0.6) {
+                    // Super Bonus
+                    triggerBonusGame(false);
+                } else {
+                    // Vincita Standard / Mini Vincita
+                    const isMiniWin = Math.random() > 0.5;
+                    const winMultiplier = isMiniWin ? (Math.random() * 2 + 1) : (Math.random() * 8 + 3);
+                    const totalWin = currentBet * winMultiplier;
+                    
+                    balance += totalWin;
+                    winDisplay.innerText = `€${totalWin.toFixed(2)}`;
+                    balanceDisplay.innerText = `€${balance.toFixed(2)}`;
+                    document.getElementById('input-balance').value = Math.floor(balance);
+                    
+                    // Scegli la frase adatta se è una mini-vincita o una normale
+                    const textQuote = isMiniWin 
+                        ? miniWinQuotes[Math.floor(Math.random() * miniWinQuotes.length)]
+                        : normalQuotes[Math.floor(Math.random() * normalQuotes.length)];
+                        
+                    moveCharacter(textQuote);
+                }
+            } else {
+                // Caso PERDITA
+                spinBtn.disabled = false;
+                // Se dopo lo spin l'utente rimane completamente a secco
+                if (balance < currentBet || balance <= 0) {
+                    setTimeout(() => {
+                        alert("ao pensa quanto si sverdo co ssi sordi me sverginavo a sorda hahahahah");
+                    }, 100);
+                }
+            }
+        }
+
+        function moveCharacter(phraseToShow) {
+            characterElement.style.display = 'block';
+            const path = [2, 3, 8, 13, 14, 19];
+            let step = 0;
+            
+            gridSpeech.innerText = phraseToShow;
+            gridSpeech.style.display = 'block';
+
+            function run() {
+                if (step >= path.length) {
+                    characterElement.style.display = 'none';
+                    gridSpeech.style.display = 'none';
+                    spinBtn.disabled = false;
+                    return;
+                }
+                const cell = gridElement.children[path[step]];
+                if (cell) {
+                    const posX = cell.offsetLeft;
+                    const posY = cell.offsetTop;
+                    characterElement.style.transform = `translate(${posX}px, ${posY}px)`;
+                    
+                    gridSpeech.style.left = `${posX - 30}px`;
+                    gridSpeech.style.top = `${posY - 35}px`;
+
+                    const sym = cell.querySelector('.symbol');
+                    if (sym) sym.classList.add('pop');
+                }
+                step++;
+                setTimeout(run, 220);
+            }
+            run();
+        }
+
+        function triggerBonusGame(isManual) {
+            const allQuotes = [...normalQuotes, ...miniWinQuotes];
+            const randomQuote = allQuotes[Math.floor(Math.random() * allQuotes.length)];
+            document.getElementById('bonus-quote').innerText = randomQuote;
+            document.getElementById('bonus-overlay').classList.add('active');
+        }
+
+        function closeBonusGame() {
+            document.getElementById('bonus-overlay').classList.remove('active');
+            const bonusWin = currentBet * 45;
+            balance += bonusWin;
+            winDisplay.innerText = `€${bonusWin.toFixed(2)}`;
+            balanceDisplay.innerText = `€${balance.toFixed(2)}`;
+            document.getElementById('input-balance').value = Math.floor(balance);
+            spinBtn.disabled = false;
+        }
+
+        createBoard();
+    </script>
+</body>
+</html>
